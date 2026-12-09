@@ -24,6 +24,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .tab[aria-selected=true]{background:var(--ink);color:var(--paper);font-weight:700}
 .tab[aria-selected=true] small{color:var(--paper);opacity:.85}
 .tab.add{border-style:dashed;justify-content:center;font-weight:700}
+.tabwrap{position:relative;flex:none}
+.tabwrap .tab{padding-right:30px}
+.tab-x{position:absolute;top:7px;right:7px;width:20px;height:20px;border:0;background:transparent;color:var(--ink2);opacity:.65;font-size:.9rem;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;line-height:1;padding:0}
+.tab-x:hover{opacity:1;background:rgba(0,0,0,.12)}
+.tabwrap.sel .tab-x{color:var(--paper)}
+.tabwrap.sel .tab-x:hover{background:rgba(255,255,255,.22)}
+.vhead{display:flex;justify-content:flex-end;margin-bottom:10px}
+.backarrow{border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;width:42px;height:42px;font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+.backarrow:hover{background:var(--ink);color:var(--paper)}
 .panel{border:2px solid var(--ink);border-radius:0 12px 12px 12px;background:rgba(255,254,250,.55);padding:16px}
 @media (prefers-color-scheme:dark){.panel{background:rgba(29,36,51,.6)}}
 .bar{display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}
@@ -37,6 +46,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .btn.ghost{background:var(--card);color:var(--ink)}
 .btn.ghost:hover{background:var(--ink);color:var(--paper)}
 .btn:active{transform:translateY(1px)}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(16,24,40,.38)}
+.modal[hidden]{display:none}
+.modal-box{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:20px;max-width:400px;width:100%;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.modal-q{margin:0 0 16px;font-size:1.05rem;font-weight:700;color:var(--ink);line-height:1.4}
+.modal-row{display:flex;gap:10px}
+.modal-row .btn{flex:1}
 .msg{min-height:1.4em;margin:0 0 12px;font-weight:700}
 .msg.bad{color:var(--red)}.msg.ok{color:var(--green)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
@@ -98,6 +113,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   <p class="sub">Выбери класс, тему и сложность. Каждая карточка — 30 примеров. Сложность выбирается один раз при создании и дальше не меняется.</p>
   <div class="tabs" id="tabs" role="tablist" aria-label="Карточки"></div>
   <div class="panel" id="view"></div>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <p class="modal-q" id="modal-q"></p>
+    <div class="modal-row">
+      <button class="btn" id="modal-yes"></button>
+      <button class="btn ghost" id="modal-no">Отмена</button>
+    </div>
+  </div>
 </div>
 <script>
 (function(){
@@ -199,16 +223,63 @@ function createCard(){
   const f=document.querySelector('.task input');if(f)f.focus();
 }
 /* ---------- вкладки ---------- */
+// Своё модальное окно подтверждения (вместо системного confirm(): он затемняет весь экран
+// и показывает чужую надпись). Рабочее пространство остаётся видно, слегка затемнено.
+function askConfirm(question,yesLabel,onYes){
+  const ov=$('modal');
+  $('modal-q').textContent=question;
+  const yes=$('modal-yes');yes.textContent=yesLabel;
+  const no=$('modal-no');
+  ov.hidden=false;
+  yes.onclick=()=>{ov.hidden=true;onYes();};
+  no.onclick=()=>{ov.hidden=true;};
+  no.focus();
+}
+function closeCard(c){
+  askConfirm('Закрыть карточку '+c.n+'? Результат будет удалён.','Закрыть',()=>{
+    cards=cards.filter(k=>k!==c);
+    if(!cards.length){mode='grade';active=null;}
+    else if(mode==='card'&&!cards.some(k=>k.n===active)){active=cards[0].n;}
+    save();draw();
+  });
+}
+// Тест «на скорость» живёт как закрывающаяся вкладка рядом с карточками.
+// При закрытии возвращаемся к экрану тем, откуда тест запущен. Незавершённый тест
+// закрываем через подтверждение (прогресс теряется); завершённый — сразу (рекорд уже сохранён).
+function backMode(){return selTopic?'topic':'grade'}
+function closeSpeed(){
+  const done=()=>{if(speed&&speed.timer)clearInterval(speed.timer);speed=null;mode=backMode();draw()};
+  if(speed&&speed.over){done();return}
+  askConfirm('Закрыть тест «на скорость»? Нерешённые примеры будут потеряны.','Закрыть',done);
+}
 function drawTabs(){
   const box=$('tabs');box.innerHTML='';
   cards.forEach(c=>{
+    const sel=mode==='card'&&c.n===active;
+    const w=document.createElement('div');w.className='tabwrap'+(sel?' sel':'');
     const b=document.createElement('button');
     b.className='tab';b.setAttribute('role','tab');
-    b.setAttribute('aria-selected',String(mode==='card'&&c.n===active));
+    b.setAttribute('aria-selected',String(sel));
     b.innerHTML='Карточка '+c.n+'<small>'+TOPICS[c.topic].name+' · '+(c.done?'готово ✓':(N-c.tasks.length)+' из '+N)+'</small>';
     b.onclick=()=>{active=c.n;mode='card';save();draw()};
-    box.appendChild(b);
+    const x=document.createElement('button');x.className='tab-x';x.textContent='✕';
+    x.setAttribute('aria-label','Закрыть карточку '+c.n);x.title='Закрыть карточку';
+    x.onclick=()=>closeCard(c);
+    w.appendChild(b);w.appendChild(x);box.appendChild(w);
   });
+  if(speed){
+    const sel=mode==='speed'||mode==='speeddone';
+    const w=document.createElement('div');w.className='tabwrap'+(sel?' sel':'');
+    const b=document.createElement('button');
+    b.className='tab';b.setAttribute('role','tab');
+    b.setAttribute('aria-selected',String(sel));
+    b.innerHTML='⚡ '+TOPICS[speed.topic].name+' — скорость<small>'+(speed.over?'рекорд: '+speed.over.best:'решено: '+speed.score)+'</small>';
+    b.onclick=()=>{mode=speed.over?'speeddone':'speed';draw()};
+    const x=document.createElement('button');x.className='tab-x';x.textContent='✕';
+    x.setAttribute('aria-label','Закрыть тест «на скорость»');x.title='Закрыть тест';
+    x.onclick=()=>closeSpeed();
+    w.appendChild(b);w.appendChild(x);box.appendChild(w);
+  }
   const s=document.createElement('button');
   s.className='tab';s.setAttribute('role','tab');
   s.setAttribute('aria-selected',String(mode==='stats'));
@@ -216,7 +287,8 @@ function drawTabs(){
   s.onclick=()=>{mode='stats';draw()};
   box.appendChild(s);
   const a=document.createElement('button');
-  a.className='tab add';a.setAttribute('aria-selected',String(mode!=='card'));
+  a.className='tab add';a.setAttribute('role','tab');
+  a.setAttribute('aria-selected',String(mode==='grade'||mode==='topic'||mode==='pick'));
   a.textContent='+ Новая карточка';
   a.onclick=()=>{mode='grade';draw()};
   box.appendChild(a);
@@ -254,7 +326,8 @@ function gradeView(v){
 
 function topicView(v){
   const d=document.createElement('div');d.className='pick';
-  d.innerHTML='<h2>'+selGrade+' класс: выбери тему</h2><div class="opts"></div>';
+  d.innerHTML='<div class="vhead"><button class="backarrow" aria-label="Назад: выбор класса" title="Назад: выбор класса">←</button></div><h2>'+selGrade+' класс: выбери тему</h2><div class="opts"></div>';
+  const ar=d.querySelector('.backarrow');ar.onclick=()=>{mode='grade';draw()};
   const o=d.querySelector('.opts');
   Object.keys(TOPICS).forEach(k=>{
     const t=TOPICS[k];
@@ -273,15 +346,14 @@ function topicView(v){
     row.appendChild(b);
   });
   d.appendChild(row);
-  const x=document.createElement('button');x.className='btn ghost';x.textContent='Назад: выбор класса';
-  x.onclick=()=>{mode='grade';draw()};d.appendChild(x);
   v.appendChild(d);
 }
 
 function pickView(v){
   const d=document.createElement('div');d.className='pick';
   const pool=Object.values(stats.problems).some(p=>p.topic===selTopic);
-  d.innerHTML='<h2>'+TOPICS[selTopic].name+' · выбери сложность</h2><p class="sub">После начала решения изменить сложность нельзя. Чтобы выбрать другую, нужно создать новую карточку.'+(pool?' Тренажёр учтёт прошлые ошибки и чаще покажет примеры, в которых ты ошибался.':'')+'</p><div class="opts"></div>';
+  d.innerHTML='<div class="vhead"><button class="backarrow" aria-label="Назад: выбор темы" title="Назад: выбор темы">←</button></div><h2>'+TOPICS[selTopic].name+' · выбери сложность</h2><p class="sub">После начала решения изменить сложность нельзя. Чтобы выбрать другую, нужно создать новую карточку.'+(pool?' Тренажёр учтёт прошлые ошибки и чаще покажет примеры, в которых ты ошибался.':'')+'</p><div class="opts"></div>';
+  const ar=d.querySelector('.backarrow');ar.onclick=()=>{mode='topic';draw()};
   const o=d.querySelector('.opts');
   LEVELS_BY_GRADE[selGrade].forEach(k=>{
     const b=document.createElement('button');b.className='opt';
@@ -289,8 +361,6 @@ function pickView(v){
     b.onclick=()=>{selLevel=k;createCard()};
     o.appendChild(b);
   });
-  const x=document.createElement('button');x.className='btn ghost';x.textContent='Назад: выбор темы';
-  x.onclick=()=>{mode='topic';draw()};d.appendChild(x);
   v.appendChild(d);
 }
 function cardView(v,c){
@@ -353,11 +423,7 @@ function winView(v,c){
   const n=document.createElement('button');n.className='btn';n.textContent='Новая карточка';
   n.onclick=()=>{mode='grade';draw()};
   const x=document.createElement('button');x.className='btn ghost';x.textContent='Закрыть карточку';
-  x.onclick=()=>{
-    if(!confirm('Закрыть карточку '+c.n+'? Результат будет удалён.'))return;
-    cards=cards.filter(k=>k!==c);
-    active=cards.length?cards[0].n:null;if(!cards.length)mode='grade';save();draw();
-  };
+  x.onclick=()=>closeCard(c);
   r.append(n,x);v.appendChild(d);
 }
 /* ---------- статистика и геймификация ---------- */
@@ -403,9 +469,9 @@ let speed=null;
 function startSpeed(topic){
   if(speed&&speed.timer)clearInterval(speed.timer);
   speed={topic:topic,score:0,wrong:0,left:60,timer:null,task:null,over:null};
-  newSpeedTask();
-  mode='speed';draw();
+  newSpeedTask();selTopic=topic;mode='speed';draw();
   speed.timer=setInterval(()=>{
+    if(mode!=='speed'||document.hidden)return; // пауза: таймер тикает только пока вкладка теста открыта
     speed.left--;
     const el=$('speedTime');if(el)el.textContent=speed.left+' с';
     const f=$('speedFill');if(f)f.style.width=(speed.left/60*100)+'%';
@@ -479,7 +545,7 @@ function speedDoneView(v){
   const n=document.createElement('button');n.className='btn';n.textContent='Ещё раз';
   n.onclick=()=>startSpeed(speed.topic);
   const x=document.createElement('button');x.className='btn ghost';x.textContent='К темам';
-  x.onclick=()=>{mode='topic';draw()};
+  x.onclick=()=>{if(speed&&speed.timer)clearInterval(speed.timer);speed=null;mode='topic';draw()};
   r.append(n,x);v.appendChild(d);
 }
 
