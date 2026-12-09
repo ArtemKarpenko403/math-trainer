@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр 1–4 класс: математика</title>
+<style>
+:root{--paper:#f7f5ec;--grid:#d5e0ea;--ink:#1f3a8a;--ink2:#51617f;--red:#c62828;--redbg:#fde8e6;--green:#1b7a48;--card:#fffefa;--line:#c9d3e0}
+@media (prefers-color-scheme:dark){:root{--paper:#161b26;--grid:#202938;--ink:#9db8ff;--ink2:#9aa6bd;--red:#ff8a80;--redbg:#3a1f22;--green:#6fd29c;--card:#1d2433;--line:#34405a}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);background-color:var(--paper);
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{margin:0;font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.1;font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.sub{margin:4px 0 0;color:var(--ink2);font-size:.95rem}
+button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.tabs{display:flex;gap:6px;margin:16px 0 0;overflow-x:auto;padding-bottom:0;align-items:flex-end}
+.tab{flex:none;border:2px solid var(--ink);border-bottom:0;border-radius:10px 10px 0 0;background:var(--card);color:var(--ink);font:inherit;font-size:.95rem;padding:9px 14px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.tab small{color:var(--ink2);font-size:.75rem}
+.tab[aria-selected=true]{background:var(--ink);color:var(--paper);font-weight:700}
+.tab[aria-selected=true] small{color:var(--paper);opacity:.85}
+.tab.add{border-style:dashed;justify-content:center;min-height:100%;font-weight:700}
+.panel{border:2px solid var(--ink);border-radius:0 12px 12px 12px;background:rgba(255,254,250,.55);padding:16px}
+@media (prefers-color-scheme:dark){.panel{background:rgba(29,36,51,.6)}}
+.bar{display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}
+.prog{flex:1;min-width:180px}
+.prog .t{font-size:.9rem;color:var(--ink2);margin-bottom:5px}
+.track{height:12px;border:2px solid var(--ink);border-radius:8px;background:var(--card);overflow:hidden}
+.fill{height:100%;width:0;background:var(--green);transition:width .4s}
+.badge{display:inline-block;border:2px solid var(--line);border-radius:20px;padding:3px 12px;font-size:.85rem;color:var(--ink2);background:var(--card)}
+.btn{border:2px solid var(--ink);background:var(--ink);color:var(--paper);font:inherit;font-weight:700;font-size:1.05rem;padding:11px 26px;border-radius:10px;cursor:pointer}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.msg{min-height:1.4em;margin:0 0 12px;font-weight:700}
+.msg.bad{color:var(--red)}.msg.ok{color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.task{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;transition:opacity .35s,transform .35s}
+.task.wrong{border-color:var(--red);background:var(--redbg)}
+.task.gone{opacity:0;transform:scale(.9)}
+.task.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.expr{font-size:1.35rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.task input{width:100%;min-width:0;font:inherit;font-size:1.25rem;font-weight:700;color:var(--ink);background:transparent;border:0;border-bottom:3px solid var(--ink);padding:4px 2px;text-align:center;border-radius:0;-moz-appearance:textfield}
+.task.wrong input{color:var(--red);border-color:var(--red)}
+.task input::-webkit-outer-spin-button,.task input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.task .pair{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.task .pair small{color:var(--ink2);font-size:.8rem;white-space:nowrap}
+.pick h2{margin:0 0 4px;font-family:Georgia,serif;font-style:italic;font-size:1.5rem}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+.opt{text-align:left;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:14px;cursor:pointer}
+.opt b{display:block;font-size:1.15rem;margin-bottom:4px}
+.opt span{color:var(--ink2);font-size:.9rem}
+.opt:hover{background:var(--ink);color:var(--paper)}
+.opt:hover span{color:var(--paper)}
+.win{text-align:center;padding:20px 8px}
+.win h2{font-family:Georgia,serif;font-style:italic;font-size:2rem;margin:0 0 6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:20px auto;max-width:560px}
+.stat{border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.stat b{display:block;font-size:1.8rem}
+.stat span{color:var(--ink2);font-size:.85rem}
+.stars{font-size:2rem;letter-spacing:6px;color:#f59e0b}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.speedtask{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:18px;margin:16px 0;transition:border-color .2s,background .2s}
+.speedtask.bad{border-color:var(--red);background:var(--redbg)}
+.speedtask .expr{font-size:2rem}
+.speedtask input{width:110px;font:inherit;font-size:1.6rem;font-weight:700;color:var(--ink);background:transparent;border:0;border-bottom:3px solid var(--ink);text-align:center;-moz-appearance:textfield}
+.speedtask input::-webkit-outer-spin-button,.speedtask input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.speedtask small{color:var(--ink2);font-size:.9rem}
+.weak{margin:16px 0;padding-left:20px}
+.weak li{margin:5px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Математика 1–4 класс</h1>
+  <p class="sub">Выбери класс, тему и сложность. Каждая карточка — 30 примеров. Сложность выбирается один раз при создании и дальше не меняется.</p>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Карточки"></div>
+  <div class="panel" id="view"></div>
+</div>
+<script>
+(function(){
+const N=30,KEY='mdTrainer.v3',OLD='mdTrainer.v2';
+const LV={easy:'Лёгкий',mid:'Средний',hard:'Сложный',mix:'Микс'};
+const TOPICS={
+  addsub:{name:'Сложение и вычитание',grades:[1,2],gen:genAddSub},
+  multdiv:{name:'Умножение и деление',grades:[2,3,4],gen:genMultDiv},
+  rem:{name:'Деление с остатком',grades:[3,4],gen:genRem}
+};
+const LVDESC={
+  addsub:{easy:'В пределах 10: 6 + 3, 9 − 4',mid:'В пределах 20: 15 + 5, 18 − 9',hard:'В пределах 100: 47 + 36, 82 − 45',mix:'Всё вместе: больше лёгких и средних'},
+  multdiv:{easy:'Однозначные числа: 7 × 8, 54 ÷ 6',mid:'Двузначное и однозначное: 23 × 4, 96 ÷ 12',hard:'Двузначные числа: 24 × 13, 225 ÷ 15',mix:'Всё вместе: больше лёгких и средних, немного сложных'},
+  rem:{easy:'Делимое до 30: 17 ÷ 4 = 4 (ост. 1)',mid:'Делимое до 60: 43 ÷ 6 = 7 (ост. 1)',hard:'Делимое до 100: 87 ÷ 9 = 9 (ост. 6)',mix:'Всё вместе'}
+};
+const LEVELS_BY_GRADE={1:['easy','mid','mix'],2:['easy','mid','hard','mix'],3:['mid','hard','mix'],4:['hard','mix']};
+let cards=[],active=null,mode='grade',selGrade=null,selTopic=null,selLevel=null,next=1;
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const cur=()=>cards.find(c=>c.n===active);
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({cards:cards,next:next,active:active}))}catch(e){}}
+function load(){
+  try{
+    let s=JSON.parse(localStorage.getItem(KEY));
+    if(!s){
+      const old=JSON.parse(localStorage.getItem(OLD));
+      if(old&&Array.isArray(old.cards)){
+        cards=old.cards.map(c=>Object.assign({},c,{grade:2,topic:'multdiv'}));
+        next=old.next||cards.length+1;active=old.active;
+      }
+    }else if(s&&Array.isArray(s.cards)){cards=s.cards;next=s.next||cards.length+1;active=s.active}
+  }catch(e){}
+  if(!cur())active=cards.length?cards[0].n:null;
+  mode=cards.length?'card':'grade';
+}
+/* ---------- генерация ---------- */
+function genAddSub(lv){
+  const plus=Math.random()<.5;
+  let a,b;
+  if(lv==='easy'){
+    if(plus){a=rnd(1,9);b=rnd(1,9)}else{a=rnd(2,9);b=rnd(1,a)}
+  }
+  else if(lv==='mid'){
+    if(plus){a=rnd(1,19);b=rnd(1,20-a)}else{a=rnd(2,20);b=rnd(1,a)}
+  }else{
+    if(plus){a=rnd(2,98);b=rnd(1,100-a)}else{a=rnd(2,100);b=rnd(1,a)}
+  }
+  const op=plus?'+':'−';
+  return{op:op,a:a,b:b,ans:plus?a+b:a-b,key:op+a+b};
+}
+function genMultDiv(lv){
+  const mult=Math.random()<.5;
+  let a,b;
+  if(lv==='easy'){a=rnd(2,9);b=rnd(2,9)}
+  else if(lv==='mid'){
+    if(mult){a=rnd(10,30);b=rnd(2,9)}else{a=rnd(2,12);b=rnd(2,12)}
+  }else{
+    if(mult){a=rnd(11,35);b=rnd(11,19)}else{a=rnd(11,19);b=rnd(6,19)}
+  }
+  if(mult)return{op:'×',a:a,b:b,ans:a*b,key:'m'+Math.min(a,b)+'x'+Math.max(a,b)};
+  // делимое = делитель × частное, остатка не бывает
+  return{op:'÷',a:a*b,b:a,ans:b,key:'d'+(a*b)+'/'+a};
+}
+function genRem(lv){
+  const lim=lv==='easy'?30:lv==='mid'?60:100;
+  const b=rnd(2,9),r=rnd(1,b-1);
+  const qmax=Math.floor((lim-r)/b);
+  const q=rnd(2,Math.max(2,qmax));
+  return{op:'÷',a:b*q+r,b:b,ans:q,rem:r,key:'r'+(b*q+r)+'/'+b};
+}
+function pickLevel(level){
+  if(level!=='mix')return level;
+  const r=Math.random();return r<.4?'easy':r<.8?'mid':'hard';
+}
+function buildTasks(level,topic){
+  const seen=new Set(),list=[];let guard=0;
+  while(list.length<N){
+    let t=null;
+    const pool=Object.values(stats.problems).filter(p=>p.topic===topic);
+    if(pool.length&&Math.random()<.4){
+      // берём пример из прошлых ошибок, реже ошибаешься — реже он выпадает
+      const total=pool.reduce((s,p)=>s+p.misses,0);
+      let r=Math.random()*total;
+      for(const p of pool){r-=p.misses;if(r<=0){t=p;break}}
+      if(t)t={op:t.op,a:t.a,b:t.b,ans:t.ans,rem:t.rem,key:t.key};
+    }
+    if(!t)t=TOPICS[topic].gen(pickLevel(level));
+    if(seen.has(t.key)&&guard++<2000)continue;
+    seen.add(t.key);
+    t.id=list.length+1;t.value='';t.value2='';t.wrong=false;
+    list.push(t);
+  }
+  return list;
+}
+function createCard(){
+  const c={n:next++,grade:selGrade,topic:selTopic,level:selLevel,tasks:buildTasks(selLevel,selTopic),checks:0,mistakes:0,mIds:[],sec:0,done:false,msg:null};
+  cards.push(c);active=c.n;mode='card';save();draw();
+  const f=document.querySelector('.task input');if(f)f.focus();
+}
+/* ---------- вкладки ---------- */
+function drawTabs(){
+  const box=$('tabs');box.innerHTML='';
+  cards.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='tab';b.setAttribute('role','tab');
+    b.setAttribute('aria-selected',String(mode==='card'&&c.n===active));
+    b.innerHTML='Карточка '+c.n+'<small>'+TOPICS[c.topic].name+' · '+(c.done?'готово ✓':(N-c.tasks.length)+' из '+N)+'</small>';
+    b.onclick=()=>{active=c.n;mode='card';save();draw()};
+    box.appendChild(b);
+  });
+  const s=document.createElement('button');
+  s.className='tab';s.setAttribute('role','tab');
+  s.setAttribute('aria-selected',String(mode==='stats'));
+  s.innerHTML='Достижения<small>★ '+stats.stars+' · серия '+stats.streak.count+'</small>';
+  s.onclick=()=>{mode='stats';draw()};
+  box.appendChild(s);
+  const a=document.createElement('button');
+  a.className='tab add';a.setAttribute('aria-selected',String(mode!=='card'));
+  a.textContent='+ Новая карточка';
+  a.onclick=()=>{mode='grade';draw()};
+  box.appendChild(a);
+}
+
+/* ---------- экраны ---------- */
+function draw(){drawTabs();const v=$('view');v.innerHTML='';
+  if(mode==='grade')gradeView(v);
+  else if(mode==='topic')topicView(v);
+  else if(mode==='pick')pickView(v);
+  else if(mode==='stats')statsView(v);
+  else if(mode==='speed')speedView(v);
+  else if(mode==='speeddone')speedDoneView(v);
+  else if(cur().done)winView(v,cur());
+  else cardView(v,cur());
+}
+
+function gradeView(v){
+  const d=document.createElement('div');d.className='pick';
+  d.innerHTML='<h2>Выбери класс</h2><p class="sub">Темы подобраны по программе 1–4 класса.</p><div class="opts"></div>';
+  const o=d.querySelector('.opts');
+  [1,2,3,4].forEach(g=>{
+    const topics=Object.keys(TOPICS).filter(t=>TOPICS[t].grades.includes(g)).map(t=>TOPICS[t].name).join(', ');
+    const b=document.createElement('button');b.className='opt';
+    b.innerHTML='<b>'+g+' класс</b><span>'+topics+'</span>';
+    b.onclick=()=>{selGrade=g;mode='topic';draw()};
+    o.appendChild(b);
+  });
+  if(cards.length){
+    const x=document.createElement('button');x.className='btn ghost';x.textContent='Вернуться к карточке';
+    x.onclick=()=>{mode='card';draw()};d.appendChild(x);
+  }
+  v.appendChild(d);
+}
+
+function topicView(v){
+  const d=document.createElement('div');d.className='pick';
+  d.innerHTML='<h2>'+selGrade+' класс: выбери тему</h2><div class="opts"></div>';
+  const o=d.querySelector('.opts');
+  Object.keys(TOPICS).forEach(k=>{
+    const t=TOPICS[k];
+    if(!t.grades.includes(selGrade))return;
+    const b=document.createElement('button');b.className='opt';
+    b.innerHTML='<b>'+t.name+'</b><span>30 примеров на карточку</span>';
+    b.onclick=()=>{selTopic=k;mode='pick';draw()};
+    o.appendChild(b);
+  });
+  const row=document.createElement('div');row.className='row';row.style.marginTop='16px';
+  Object.keys(TOPICS).forEach(k=>{
+    if(!TOPICS[k].grades.includes(selGrade))return;
+    const b=document.createElement('button');b.className='btn ghost';
+    b.textContent='⚡ '+TOPICS[k].name+' — на скорость';
+    b.onclick=()=>startSpeed(k);
+    row.appendChild(b);
+  });
+  d.appendChild(row);
+  const x=document.createElement('button');x.className='btn ghost';x.textContent='Назад: выбор класса';
+  x.onclick=()=>{mode='grade';draw()};d.appendChild(x);
+  v.appendChild(d);
+}
+
+function pickView(v){
+  const d=document.createElement('div');d.className='pick';
+  const pool=Object.values(stats.problems).some(p=>p.topic===selTopic);
+  d.innerHTML='<h2>'+TOPICS[selTopic].name+' · выбери сложность</h2><p class="sub">После начала решения изменить сложность нельзя. Чтобы выбрать другую, нужно создать новую карточку.'+(pool?' Тренажёр учтёт прошлые ошибки и чаще покажет примеры, в которых ты ошибался.':'')+'</p><div class="opts"></div>';
+  const o=d.querySelector('.opts');
+  LEVELS_BY_GRADE[selGrade].forEach(k=>{
+    const b=document.createElement('button');b.className='opt';
+    b.innerHTML='<b>'+LV[k]+'</b><span>'+LVDESC[selTopic][k]+'</span>';
+    b.onclick=()=>{selLevel=k;createCard()};
+    o.appendChild(b);
+  });
+  const x=document.createElement('button');x.className='btn ghost';x.textContent='Назад: выбор темы';
+  x.onclick=()=>{mode='topic';draw()};d.appendChild(x);
+  v.appendChild(d);
+}
+function cardView(v,c){
+  const solved=N-c.tasks.length;
+  const top=document.createElement('div');top.className='bar';
+  top.innerHTML='<div class="prog"><div class="t">Карточка '+c.n+' · '+c.grade+' класс · решено '+solved+' из '+N+'</div><div class="track"><div class="fill" style="width:'+(solved/N*100)+'%"></div></div></div>'
+    +'<span class="badge">'+TOPICS[c.topic].name+' · '+LV[c.level]+'</span>';
+  const btn=document.createElement('button');btn.className='btn';btn.textContent='Проверить';
+  btn.onclick=()=>check(c);top.appendChild(btn);
+  const m=document.createElement('p');m.className='msg'+(c.msg?' '+c.msg.c:'');
+  m.setAttribute('role','status');m.setAttribute('aria-live','polite');m.textContent=c.msg?c.msg.t:'';
+  const g=document.createElement('div');g.className='grid';g.id='grid';
+  c.tasks.forEach(t=>{
+    const d=document.createElement('div');
+    d.className='task'+(t.wrong?' wrong':'')+(t.fresh?' shake':'');
+    d.dataset.id=t.id;t.fresh=false;
+    const e=document.createElement('div');e.className='expr';e.textContent=t.a+' '+t.op+' '+t.b+' =';
+    d.appendChild(e);
+    if(t.rem!==undefined){
+      const pair=document.createElement('div');pair.className='pair';
+      const i1=mkInput(t,'value','частное');
+      const s=document.createElement('small');s.textContent='ост.:';
+      const i2=mkInput(t,'value2','остаток');
+      pair.append(i1,s,i2);d.appendChild(pair);
+    }else{
+      d.appendChild(mkInput(t,'value','ответ'));
+    }
+    g.appendChild(d);
+  });
+  v.append(top,m,g);
+}
+function mkInput(t,field,label){
+  const i=document.createElement('input');
+  i.type='number';i.inputMode='numeric';i.value=t[field]||'';
+  i.setAttribute('aria-label',t.a+' '+t.op+' '+t.b+', '+label);
+  i.addEventListener('input',()=>{t[field]=i.value;save()});
+  i.addEventListener('keydown',ev=>{
+    if(ev.key!=='Enter')return;
+    ev.preventDefault();
+    const all=[...document.querySelectorAll('#grid input')],nx=all[all.indexOf(i)+1];
+    if(nx)nx.focus();else check(cur());
+  });
+  return i;
+}
+
+function winView(v,c){
+  const first=N-c.mIds.length;
+  const st=c.earned||3;
+  const d=document.createElement('div');d.className='win';
+  d.innerHTML='<div class="stars" aria-hidden="true">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</div><h2>Карточка '+c.n+' решена!</h2>'
+   +'<p class="sub">'+(c.mistakes===0?'Ни одной ошибки. Отличная работа!':'Все ошибки исправлены, дошёл до конца.')+'</p>'
+   +'<p class="sub">Звёзд: +'+st+(st===1?' звезда':' звезды')+' · Серия дней: '+stats.streak.count+'</p>'
+   +'<div class="stats">'
+   +'<div class="stat"><b>'+first+'</b><span>с первого раза</span></div>'
+   +'<div class="stat"><b>'+c.mistakes+'</b><span>ошибок</span></div>'
+   +'<div class="stat"><b>'+c.checks+'</b><span>проверок</span></div>'
+   +'<div class="stat"><b>'+Math.floor(c.sec/60)+':'+String(c.sec%60).padStart(2,'0')+'</b><span>время</span></div></div>'
+   +'<div class="row"></div>';
+  const r=d.querySelector('.row');
+  const n=document.createElement('button');n.className='btn';n.textContent='Новая карточка';
+  n.onclick=()=>{mode='grade';draw()};
+  const x=document.createElement('button');x.className='btn ghost';x.textContent='Закрыть карточку';
+  x.onclick=()=>{
+    if(!confirm('Закрыть карточку '+c.n+'? Результат будет удалён.'))return;
+    cards=cards.filter(k=>k!==c);
+    active=cards.length?cards[0].n:null;if(!cards.length)mode='grade';save();draw();
+  };
+  r.append(n,x);v.appendChild(d);
+}
+/* ---------- статистика и геймификация ---------- */
+const STATS_KEY='mdStats.v1';
+let stats=loadStats();
+function loadStats(){
+  try{
+    const s=JSON.parse(localStorage.getItem(STATS_KEY));
+    if(s&&typeof s==='object')return Object.assign({stars:0,streak:{count:0,last:''},speed:{},topics:{},problems:{}},s);
+  }catch(e){}
+  return{stars:0,streak:{count:0,last:''},speed:{},topics:{},problems:{}};
+}
+function saveStats(){try{localStorage.setItem(STATS_KEY,JSON.stringify(stats))}catch(e){}}
+function dateStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const today=()=>dateStr(new Date());
+function starsFor(mistakes){return mistakes===0?3:mistakes<=5?2:1}
+function recordProblem(t,topic){
+  const p=stats.problems[t.key]||{op:t.op,a:t.a,b:t.b,ans:t.ans,rem:t.rem,topic:topic,misses:0};
+  p.misses++;stats.problems[t.key]=p;
+  const keys=Object.keys(stats.problems);
+  if(keys.length>80){
+    keys.sort((x,y)=>stats.problems[x].misses-stats.problems[y].misses);
+    keys.slice(0,keys.length-80).forEach(k=>delete stats.problems[k]);
+  }
+  const ts=stats.topics[topic]||(stats.topics[topic]={cards:0,solved:0,mistakes:0,time:0});
+  ts.mistakes++;
+}
+function finishCard(c){
+  const ts=stats.topics[c.topic]||(stats.topics[c.topic]={cards:0,solved:0,mistakes:0,time:0});
+  ts.cards++;ts.solved++;ts.time+=c.sec;
+  const st=starsFor(c.mistakes);
+  c.earned=st;stats.stars+=st;
+  const t=today();
+  if(stats.streak.last!==t){
+    stats.streak.count=stats.streak.last===dateStr(new Date(Date.now()-864e5))?stats.streak.count+1:1;
+    stats.streak.last=t;
+  }
+  saveStats();
+}
+function fmtTime(sec){return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+/* ---------- режим на скорость ---------- */
+let speed=null;
+function startSpeed(topic){
+  if(speed&&speed.timer)clearInterval(speed.timer);
+  speed={topic:topic,score:0,wrong:0,left:60,timer:null,task:null,over:null};
+  newSpeedTask();
+  mode='speed';draw();
+  speed.timer=setInterval(()=>{
+    speed.left--;
+    const el=$('speedTime');if(el)el.textContent=speed.left+' с';
+    const f=$('speedFill');if(f)f.style.width=(speed.left/60*100)+'%';
+    if(speed.left<=0)endSpeed();
+  },1000);
+  const i=$('speedInput');if(i){i.focus();i.select()}
+}
+function newSpeedTask(){speed.task=TOPICS[speed.topic].gen('mix')}
+function renderSpeedTask(){
+  const box=$('speedTask');if(!box)return;
+  box.innerHTML='';
+  const t=speed.task;
+  const e=document.createElement('div');e.className='expr';e.textContent=t.a+' '+t.op+' '+t.b+' =';
+  box.appendChild(e);
+  const i=document.createElement('input');
+  i.id='speedInput';i.type='number';i.inputMode='numeric';
+  i.setAttribute('aria-label',t.a+' '+t.op+' '+t.b);
+  i.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();speedAnswer()}});
+  box.appendChild(i);
+  if(t.rem!==undefined){
+    const s=document.createElement('small');s.textContent='ост.:';
+    const i2=document.createElement('input');
+    i2.id='speedRem';i2.type='number';i2.inputMode='numeric';
+    i2.setAttribute('aria-label','остаток');
+    i2.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();speedAnswer()}});
+    box.append(s,i2);
+  }
+}
+function speedAnswer(){
+  const i=$('speedInput');const v=i.value.trim();if(!v)return;
+  const t=speed.task;
+  const remOk=t.rem===undefined||Number($('speedRem').value)===t.rem;
+  if(Number(v)===t.ans&&remOk){
+    speed.score++;
+  }else{
+    speed.wrong++;recordProblem(t,speed.topic);saveStats();
+    const box=$('speedTask');box.classList.add('bad');
+    setTimeout(()=>box.classList.remove('bad'),300);
+  }
+  newSpeedTask();renderSpeedTask();
+  const f=$('speedInput');if(f){f.focus();f.select()}
+  const b=$('speedScore');if(b)b.textContent='Решено: '+speed.score;
+}
+function endSpeed(){
+  clearInterval(speed.timer);speed.timer=null;
+  const best=stats.speed[speed.topic]||0;
+  if(speed.score>best)stats.speed[speed.topic]=speed.score;
+  saveStats();
+  speed.over={score:speed.score,wrong:speed.wrong,best:Math.max(best,speed.score)};
+  mode='speeddone';draw();
+}
+function speedView(v){
+  const d=document.createElement('div');
+  d.innerHTML='<div class="bar"><div class="prog"><div class="t" id="speedTime">'+speed.left+' с</div><div class="track"><div class="fill" id="speedFill" style="width:'+(speed.left/60*100)+'%"></div></div></div><span class="badge" id="speedScore">Решено: '+speed.score+'</span></div>'
+   +'<p class="sub">Решай как можно больше примеров за 60 секунд. Ошибочный ответ тоже засчитывается в «слабые места».</p>'
+   +'<div class="speedtask" id="speedTask"></div>';
+  v.appendChild(d);
+  renderSpeedTask();
+  const i=$('speedInput');if(i){i.focus();i.select()}
+}
+function speedDoneView(v){
+  const o=speed.over;
+  const d=document.createElement('div');d.className='win';
+  d.innerHTML='<div class="stars" aria-hidden="true">⚡</div><h2>Время вышло!</h2>'
+   +'<p class="sub">'+TOPICS[speed.topic].name+' · решено '+o.score+' · ошибок '+o.wrong+'</p>'
+   +'<div class="stats">'
+   +'<div class="stat"><b>'+o.score+'</b><span>за 60 секунд</span></div>'
+   +'<div class="stat"><b>'+o.best+'</b><span>рекорд темы</span></div></div>'
+   +'<div class="row"></div>';
+  const r=d.querySelector('.row');
+  const n=document.createElement('button');n.className='btn';n.textContent='Ещё раз';
+  n.onclick=()=>startSpeed(speed.topic);
+  const x=document.createElement('button');x.className='btn ghost';x.textContent='К темам';
+  x.onclick=()=>{mode='topic';draw()};
+  r.append(n,x);v.appendChild(d);
+}
+
+/* ---------- достижения ---------- */
+function statsView(v){
+  const d=document.createElement('div');d.className='pick';
+  let solved=0,mist=0;
+  Object.values(stats.topics).forEach(t=>{solved+=t.solved;mist+=t.mistakes});
+  d.innerHTML='<h2>Мои достижения</h2>'
+   +'<div class="stats">'
+   +'<div class="stat"><b>'+stats.stars+'</b><span>звёзд всего</span></div>'
+   +'<div class="stat"><b>'+stats.streak.count+'</b><span>серия дней</span></div>'
+   +'<div class="stat"><b>'+solved+'</b><span>карточек решено</span></div>'
+   +'<div class="stat"><b>'+mist+'</b><span>ошибок всего</span></div></div>'
+   +'<h2>По темам</h2><div class="opts"></div>';
+  const o=d.querySelector('.opts');
+  Object.keys(TOPICS).forEach(k=>{
+    const t=stats.topics[k];
+    const b=document.createElement('button');b.className='opt';
+    b.innerHTML=t
+      ?'<b>'+TOPICS[k].name+'</b><span>карточек: '+t.cards+' · ошибок: '+t.mistakes+' · время: '+fmtTime(t.time)+' · рекорд ⚡: '+(stats.speed[k]||0)+'</span>'
+      :'<b>'+TOPICS[k].name+'</b><span>ещё не проходили</span>';
+    o.appendChild(b);
+  });
+  const weak=Object.values(stats.problems).sort((a,b)=>b.misses-a.misses).slice(0,6);
+  d.insertAdjacentHTML('beforeend','<h2>Слабые места</h2>');
+  if(weak.length){
+    const ul=document.createElement('ul');ul.className='weak';
+    weak.forEach(p=>{
+      const li=document.createElement('li');
+      li.textContent=p.a+' '+p.op+' '+p.b+(p.rem!==undefined?' = '+p.ans+' (ост. '+p.rem+')':' = '+p.ans)+' — '+p.misses+' '+plural(p.misses,'ошибка','ошибки','ошибок');
+      ul.appendChild(li);
+    });
+    d.appendChild(ul);
+    d.insertAdjacentHTML('beforeend','<p class="sub">Новые карточки чаще включают эти примеры — они автоматически попадают в тренажёр.</p>');
+  }else{
+    d.insertAdjacentHTML('beforeend','<p class="sub">Ошибок пока нет — отличная работа!</p>');
+  }
+  const x=document.createElement('button');x.className='btn ghost';x.textContent='Назад';
+  x.onclick=()=>{mode=cards.length?'card':'grade';draw()};
+  d.appendChild(x);
+  v.appendChild(d);
+}
+function plural(n,one,few,many){const m10=n%10,m100=n%100;if(m10===1&&m100!==11)return one;if(m10>=2&&m10<=4&&(m100<10||m100>=20))return few;return many}
+/*__END__*/
+
+/* ---------- проверка ---------- */
+const isAnswered=t=>t.value.trim()!==''&&(t.rem===undefined||String(t.value2||'').trim()!=='');
+const isCorrect=t=>Number(t.value)===t.ans&&(t.rem===undefined||Number(t.value2)===t.rem);
+function check(c){
+  const filled=c.tasks.filter(isAnswered);
+  if(!filled.length){c.msg={t:'Введи хотя бы один ответ.',c:'bad'};draw();return}
+  c.checks++;
+  const ok=[];let bad=0;
+  filled.forEach(t=>{
+    if(isCorrect(t))ok.push(t.id);
+    else{bad++;c.mistakes++;t.wrong=true;t.fresh=true;if(c.mIds.indexOf(t.id)<0)c.mIds.push(t.id);recordProblem(t,c.topic)}
+  });
+  const empty=c.tasks.length-filled.length;
+  let m='Верно: '+ok.length+'.';
+  if(bad)m+=' Исправь неверные: '+bad+'.';
+  if(empty)m+=' Без ответа: '+empty+'.';
+  c.msg={t:m,c:bad?'bad':'ok'};
+  ok.forEach(id=>{const el=document.querySelector('.task[data-id="'+id+'"]');if(el)el.classList.add('gone')});
+  c.tasks=c.tasks.filter(t=>ok.indexOf(t.id)<0);
+  if(!c.tasks.length){c.done=true;finishCard(c)}
+  save();
+  setTimeout(()=>{
+    if(cur()!==c||mode!=='card'){drawTabs();return}
+    draw();
+    const f=document.querySelector('.task.wrong input')||document.querySelector('.task input');
+    if(f){f.focus();f.select()}
+    if(c.done)window.scrollTo(0,0);
+  },ok.length?380:0);
+}
+
+/* ---------- время и защита ---------- */
+setInterval(()=>{
+  const c=cur();
+  if(c&&!c.done&&mode==='card'&&!document.hidden){c.sec++;if(c.sec%5===0)save()}
+},1000);
+window.addEventListener('beforeunload',e=>{
+  if(cards.some(c=>!c.done&&c.tasks.length<N||c.tasks.some(t=>t.value!==''||t.value2!==''))){e.preventDefault();e.returnValue=''}
+});
+
+load();draw();
+})();
+</script>
+</body>
+</html>
